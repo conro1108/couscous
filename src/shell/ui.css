@@ -1,0 +1,209 @@
+/**
+ * Shared UI primitives.
+ *
+ * Everything here is driven by `--accent`, which `ModeFrame` sets per mode, so
+ * the same button, gauge and card read as native in all four. Anything a second
+ * mode would want belongs in this file rather than in a mode's own stylesheet.
+ */
+
+/* Buttons ----------------------------------------------------------------- */
+
+.btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 13px 16px;
+  border: 1px solid var(--line);
+  border-radius: 13px;
+  background: var(--surface-hi);
+  color: var(--muted);
+  font-size: 14.5px;
+  font-weight: 500;
+  transition:
+    background 0.16s ease,
+    border-color 0.16s ease,
+    color 0.16s ease,
+    transform 0.1s ease;
+}
+
+.btn:active {
+  background: var(--line);
+  transform: translateY(1px);
+}
+
+.btn:disabled {
+  opacity: 0.42;
+  transform: none;
+}
+
+.btn.on {
+  border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--surface-hi));
+  color: var(--accent);
+}
+
+.btn-primary {
+  padding: 16px;
+  border: none;
+  border-radius: 14px;
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 92%, #fff),
+    var(--accent)
+  );
+  color: #1c1105;
+  font-size: 15.5px;
+  font-weight: 650;
+  letter-spacing: 0.01em;
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.28) inset,
+    0 6px 18px -8px color-mix(in srgb, var(--accent) 70%, transparent);
+}
+
+.btn-primary:active {
+  filter: brightness(0.94);
+}
+
+/* A button meant to be held rather than tapped. `--fill` is 0..1. */
+.btn-hold {
+  position: relative;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.btn-hold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: scaleX(var(--fill, 0));
+  transform-origin: left;
+  background: rgba(255, 255, 255, 0.22);
+  pointer-events: none;
+}
+
+.btn-hold.holding {
+  filter: brightness(1.08);
+}
+
+/* Gauges ------------------------------------------------------------------ */
+
+.gauge {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 4px 10px;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.gauge-val {
+  font-family: var(--mono);
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  color: var(--text);
+  font-variant-numeric: tabular-nums;
+}
+
+.gauge-track {
+  position: relative;
+  grid-column: 1 / -1;
+  height: 7px;
+  border-radius: 4px;
+  background: #241d17;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, 0.04) inset;
+  overflow: hidden;
+}
+
+.gauge-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--accent) 55%, #6b4a25),
+    var(--accent)
+  );
+  transition: width 0.14s linear;
+}
+
+/* The band you are aiming for, drawn over the track. */
+.gauge-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-left: 1px solid rgba(255, 255, 255, 0.34);
+  border-right: 1px solid rgba(255, 255, 255, 0.34);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.gauge.good .gauge-fill {
+  background: linear-gradient(90deg, #5f8f5c, var(--idle));
+}
+
+.gauge.over .gauge-fill {
+  background: linear-gradient(90deg, #a5503f, #d8695e);
+}
+
+/* Cards, chips, stars ----------------------------------------------------- */
+
+.card {
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--surface), #17130f);
+}
+
+.chip-row {
+  display: flex;
+  gap: 7px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  padding: 1px;
+}
+
+.chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.chip {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  padding: 7px 11px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.chip.on {
+  border-color: color-mix(in srgb, var(--accent) 62%, transparent);
+  background: color-mix(in srgb, var(--accent) 11%, var(--surface));
+  color: var(--text);
+}
+
+.chip:disabled {
+  opacity: 0.36;
+}
+
+.stars {
+  display: flex;
+  gap: 2px;
+  font-size: 9px;
+  line-height: 1;
+  color: var(--accent);
+  letter-spacing: 0.1em;
+}
+
+.stars .off {
+  color: #4a3f34;
+}
