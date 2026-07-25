@@ -40,8 +40,10 @@
   flex: 0 1 auto;
   min-height: 96px;
   max-height: 20dvh;
-  display: grid;
-  place-items: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
   touch-action: manipulation;
   user-select: none;
 }
@@ -114,8 +116,7 @@
 }
 
 .tap-label {
-  position: absolute;
-  bottom: 14px;
+  margin-top: 2px;
   font-family: var(--mono);
   font-size: 10.5px;
   letter-spacing: 0.2em;
@@ -232,6 +233,35 @@
 
 .offline-toast b {
   color: var(--idle);
+}
+
+/* Short phones (SE-sized): squeeze the head so the shop still fits whole. */
+@media (max-height: 640px) {
+  .idle-head {
+    padding: 6px 0 2px;
+  }
+
+  .total {
+    font-size: 26px;
+  }
+
+  .tap-zone {
+    min-height: 74px;
+    max-height: 16dvh;
+  }
+
+  .grain-blob {
+    transform: scale(0.55);
+    margin: -27px;
+  }
+
+  .tap-zone:active .grain-blob {
+    transform: scale(0.51);
+  }
+
+  .shop-row {
+    padding: 8px 13px;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
