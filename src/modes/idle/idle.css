@@ -11,12 +11,12 @@
 .idle-head {
   flex: 0 0 auto;
   text-align: center;
-  padding: 18px 0 6px;
+  padding: 10px 0 4px;
 }
 
 .total {
   font-family: var(--mono);
-  font-size: 38px;
+  font-size: 32px;
   letter-spacing: -0.03em;
   font-variant-numeric: tabular-nums;
 }
@@ -37,23 +37,27 @@
 
 .tap-zone {
   position: relative;
-  flex: 1 1 auto;
-  min-height: 140px;
+  flex: 0 1 auto;
+  min-height: 96px;
+  max-height: 20dvh;
   display: grid;
   place-items: center;
   touch-action: manipulation;
   user-select: none;
 }
 
+/* Drawn at 118px, shown smaller so the whole shop fits without scrolling. */
 .grain-blob {
   position: relative;
   width: 118px;
   height: 118px;
+  margin: -18px;
+  transform: scale(0.7);
   transition: transform 0.09s ease;
 }
 
 .tap-zone:active .grain-blob {
-  transform: scale(0.93);
+  transform: scale(0.65);
 }
 
 /* Seven grains arranged into a loose clump. */
@@ -138,8 +142,8 @@
 /* Shop -------------------------------------------------------------------- */
 
 .shop {
-  flex: 0 0 auto;
-  max-height: 42dvh;
+  flex: 1 1 auto;
+  min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   display: flex;
