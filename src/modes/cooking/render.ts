@@ -30,9 +30,11 @@ export function layout(w: number, h: number, grainScale: number): Layout {
   // The pot is the whole point, so it takes most of the canvas; what is left
   // above it is headroom for the steam and for the lid to swing in from, and
   // what is left below it is counter.
-  const ph = Math.max(120, Math.min(h * 0.54, 290))
+  const ph = Math.max(120, Math.min(h * 0.5, 300))
   const px = (w - pw) / 2
-  const py = h - ph - Math.min(46, h * 0.1)
+  // Sits a touch above centre: wall behind, counter in front, which reads as a
+  // still life rather than as an object stuck to the bottom of the frame.
+  const py = (h - ph) * 0.48
 
   const wall = 10
   const bedH = ph * 0.34
@@ -63,6 +65,8 @@ export type Look = {
   covered: boolean
   /** 0..1 lid travel; 0 is off to the side, 1 is seated. */
   lid: number
+  /** Bed lift from hydration. 1 once the swell has been baked into the field. */
+  swell: number
   phase: 'pour' | 'steep' | 'fluff' | 'done'
   /** Water is coming in right now. */
   pouring: boolean
@@ -120,7 +124,9 @@ export function makeSprites(radius: number, tint: string, dpr: number): Sprites 
 
     const dry = mix(DRY_LO, DRY_HI, shade / (SHADES - 1))
     const wetT = wet / (WETS - 1)
-    let body = mix(dry, mix(tintRgb, [0xff, 0xf0, 0xd0], 0.18), wetT * 0.85)
+    // Wet grains go richer and deeper, not paler — a soaked grain is darker
+    // gold than a dry one, and mixing toward white here made the bed look raw.
+    let body = mix(dry, mix(tintRgb, [0x8c, 0x60, 0x2a], 0.3), wetT * 0.9)
     body = mix(body, MUSH, (mushBucket / 2) * 0.6)
 
     const r = radius * (0.86 + (size / (SIZES - 1)) * 0.3) * (1 + wetT * 0.34)
@@ -186,6 +192,7 @@ export function draw(
 ) {
   ctx.clearRect(0, 0, L.w, L.h)
 
+  drawBackdrop(ctx, L)
   drawCounter(ctx, L, look)
   drawHeatGlow(ctx, L, look)
   drawPotBack(ctx, L)
@@ -196,7 +203,19 @@ export function draw(
   drawSteam(ctx, L, look)
   drawLid(ctx, L, look)
   if (look.fork) drawFork(ctx, look.fork, look.t)
-  drawVignette(ctx, L)
+}
+
+/**
+ * The wall behind everything. Transparent at the top so the canvas dissolves
+ * into the page rather than showing its own edges as a seam.
+ */
+function drawBackdrop(ctx: CanvasRenderingContext2D, L: Layout) {
+  const g = ctx.createLinearGradient(0, 0, 0, L.pot.y + L.pot.h)
+  g.addColorStop(0, 'rgba(30,24,19,0)')
+  g.addColorStop(0.55, 'rgba(32,25,20,0.55)')
+  g.addColorStop(1, 'rgba(38,29,22,0.95)')
+  ctx.fillStyle = g
+  ctx.fillRect(0, 0, L.w, L.pot.y + L.pot.h)
 }
 
 /**
@@ -221,42 +240,29 @@ function drawCounter(ctx: CanvasRenderingContext2D, L: Layout, look: Look) {
   ctx.fillStyle = 'rgba(255,226,182,0.07)'
   ctx.fillRect(0, surface - 8, L.w, 1)
 
-  // Reflection: a soft smear of the pot's warmth, fading downward.
+  // Reflection: the pot's warmth spilling onto the counter, fading downward.
+  // Full width, so there are no side edges to give it away as a shape.
   ctx.save()
-  const refl = ctx.createLinearGradient(0, surface, 0, surface + pot.h * 0.4)
-  const heat = 0.1 + look.steam * 0.1
-  refl.addColorStop(0, `rgba(200,150,90,${heat})`)
-  refl.addColorStop(1, 'rgba(200,150,90,0)')
+  const glow = pot.h * 0.3
+  const heat = 0.12 + look.steam * 0.08
+  const refl = ctx.createLinearGradient(0, surface, 0, surface + glow)
+  refl.addColorStop(0, `rgba(206,156,94,${heat})`)
+  refl.addColorStop(1, 'rgba(206,156,94,0)')
   ctx.fillStyle = refl
-  ctx.beginPath()
-  ctx.ellipse(cx, surface, pot.w * 0.46, pot.h * 0.34, 0, 0, Math.PI)
-  ctx.fill()
+  ctx.fillRect(0, surface, L.w, glow)
 
-  // Contact shadow, tight under the base.
-  const sh = ctx.createRadialGradient(cx, surface + 2, 2, cx, surface + 2, pot.w * 0.5)
-  sh.addColorStop(0, 'rgba(0,0,0,0.55)')
+  // Contact shadow, tight under the base. Drawn in a squashed space so the
+  // gradient is elliptical too and has no edge where it meets its own shape.
+  ctx.translate(cx, surface + 3)
+  ctx.scale(1, 10 / (pot.w * 0.5))
+  const sh = ctx.createRadialGradient(0, 0, 2, 0, 0, pot.w * 0.5)
+  sh.addColorStop(0, 'rgba(0,0,0,0.5)')
   sh.addColorStop(1, 'rgba(0,0,0,0)')
   ctx.fillStyle = sh
   ctx.beginPath()
-  ctx.ellipse(cx, surface + 2, pot.w * 0.5, 9, 0, 0, Math.PI * 2)
+  ctx.arc(0, 0, pot.w * 0.5, 0, Math.PI * 2)
   ctx.fill()
   ctx.restore()
-}
-
-/** Corner falloff, so the eye goes to the pot. */
-function drawVignette(ctx: CanvasRenderingContext2D, L: Layout) {
-  const g = ctx.createRadialGradient(
-    L.w / 2,
-    L.pot.y + L.pot.h * 0.4,
-    Math.min(L.w, L.h) * 0.28,
-    L.w / 2,
-    L.pot.y + L.pot.h * 0.4,
-    Math.max(L.w, L.h) * 0.78,
-  )
-  g.addColorStop(0, 'rgba(0,0,0,0)')
-  g.addColorStop(1, 'rgba(0,0,0,0.5)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, L.w, L.h)
 }
 
 /** Warm bloom under the pot, so it sits in the scene rather than on top of it. */
@@ -325,7 +331,7 @@ function drawPotFront(ctx: CanvasRenderingContext2D, L: Layout, look: Look) {
   ctx.restore()
 
   // The wall itself.
-  ctx.lineWidth = 3
+  ctx.lineWidth = 4.5
   const metal = ctx.createLinearGradient(pot.x, 0, pot.x + pot.w, 0)
   metal.addColorStop(0, '#6b5b4c')
   metal.addColorStop(0.14, '#a4907c')
@@ -336,16 +342,19 @@ function drawPotFront(ctx: CanvasRenderingContext2D, L: Layout, look: Look) {
   potPath(ctx, pot)
   ctx.stroke()
 
-  // Rim: a flattened ellipse at each side gives the wall thickness a top face.
+  // Rim: a short flat top face on each wall, which is all you would see of the
+  // rim of a pot from side on.
   const rimY = pot.y
-  ctx.lineWidth = 5
-  ctx.strokeStyle = 'rgba(233,214,190,0.5)'
+  ctx.lineWidth = 7
+  ctx.lineCap = 'round'
+  ctx.strokeStyle = 'rgba(233,214,190,0.55)'
   ctx.beginPath()
-  ctx.moveTo(pot.x - 3, rimY)
-  ctx.lineTo(pot.x + 10, rimY)
-  ctx.moveTo(pot.x + pot.w - 10, rimY)
-  ctx.lineTo(pot.x + pot.w + 3, rimY)
+  ctx.moveTo(pot.x - 5, rimY)
+  ctx.lineTo(pot.x + 16, rimY)
+  ctx.moveTo(pot.x + pot.w - 16, rimY)
+  ctx.lineTo(pot.x + pot.w + 5, rimY)
   ctx.stroke()
+  ctx.lineCap = 'butt'
 
   if (look.phase !== 'pour') {
     // Condensation, on the cool upper walls where it would actually collect.
@@ -383,7 +392,7 @@ function drawGrains(
   ctx.clip()
 
   // Hydration lifts the whole bed away from the base of the pot.
-  const swell = 1 + look.hydration * 0.42
+  const swell = look.swell
   const base = L.bed.y + L.bed.h
   const wet = Math.round(look.hydration * (WETS - 1))
   const mushBucket = Math.min(2, Math.round(look.mush * 2.6))
@@ -398,11 +407,12 @@ function drawGrains(
     if (list) list.push(g)
     else clumps.set(g.clump, [g])
   }
+  // Dark mass under the lump, wider than the grains, so the cluster has an
+  // edge and reads as one object.
   if (clumps.size) {
     ctx.save()
-    ctx.globalCompositeOperation = 'source-over'
+    ctx.fillStyle = 'rgba(88,60,28,0.62)'
     for (const list of clumps.values()) {
-      ctx.fillStyle = 'rgba(120,96,62,0.55)'
       ctx.beginPath()
       for (const g of list) {
         const y = base - (base - g.y) * swell
@@ -418,8 +428,52 @@ function drawGrains(
     const y = base - (base - g.y) * swell
     const sizeBucket = g.size < 0.95 ? 0 : g.size < 1.05 ? 1 : 2
     const shade = Math.min(SHADES - 1, Math.floor(g.shade * SHADES))
-    const sprite = sprites.get(shade, wet, g.clump === -1 ? mushBucket : Math.min(2, mushBucket + 1), sizeBucket)
+    const sprite = sprites.get(shade, wet, mushBucket, sizeBucket)
     ctx.drawImage(sprite, g.x - off, y - off, off * 2, off * 2)
+  }
+
+  // Then a wet binder over the top of each lump, with a sheen on it. Without
+  // this a clump is just grains that happen to be touching, and the player has
+  // nothing to aim the fork at.
+  for (const list of clumps.values()) {
+    ctx.save()
+    ctx.beginPath()
+    for (const g of list) {
+      const y = base - (base - g.y) * swell
+      ctx.moveTo(g.x, y)
+      ctx.arc(g.x, y, field.radius * 1.7, 0, Math.PI * 2)
+    }
+    // The shadow spills outside the shape onto the loose grains around it,
+    // which is what makes a lump read as one raised mass rather than as a
+    // stain. A stroke can't do this: the path is overlapping circles, so
+    // stroking scribbles through the middle of it.
+    // Kept thin so the grains still show through the paste — a lump is stuck
+    // couscous, not a lid on top of it.
+    ctx.shadowColor = 'rgba(18,10,1,1)'
+    ctx.shadowBlur = 13
+    ctx.fillStyle = 'rgba(184,132,62,0.34)'
+    ctx.fill()
+    ctx.shadowBlur = 0
+    ctx.clip()
+    let top = Infinity
+    let left = Infinity
+    let right = -Infinity
+    for (const g of list) {
+      top = Math.min(top, base - (base - g.y) * swell)
+      left = Math.min(left, g.x)
+      right = Math.max(right, g.x)
+    }
+    // A single specular on the upper left of the mass. A gradient across the
+    // whole lump just fogs it; wet things have a highlight, not a haze.
+    const w = Math.max(24, right - left)
+    const hx = left + w * 0.34
+    const hy = top + 7
+    const sheen = ctx.createRadialGradient(hx, hy, 1, hx, hy, w * 0.42)
+    sheen.addColorStop(0, 'rgba(255,244,216,0.42)')
+    sheen.addColorStop(1, 'rgba(255,244,216,0)')
+    ctx.fillStyle = sheen
+    ctx.fillRect(left - 30, top - 30, w + 60, 90)
+    ctx.restore()
   }
   ctx.restore()
 }
@@ -435,8 +489,11 @@ function drawWater(ctx: CanvasRenderingContext2D, L: Layout, look: Look) {
 
   const g = ctx.createLinearGradient(0, top, 0, pot.y + pot.h)
   const t = hex(look.tint)
-  g.addColorStop(0, `rgba(${t[0]},${t[1]},${t[2]},0.34)`)
-  g.addColorStop(1, `rgba(${Math.round(t[0] * 0.5)},${Math.round(t[1] * 0.42)},60,0.5)`)
+  g.addColorStop(0, `rgba(${t[0]},${t[1]},${t[2]},0.3)`)
+  g.addColorStop(
+    1,
+    `rgba(${Math.round(t[0] * 0.62)},${Math.round(t[1] * 0.44)},${Math.round(t[2] * 0.3)},0.52)`,
+  )
   ctx.fillStyle = g
 
   // A slow wobble on the surface: two sines so it never looks like a metronome.
@@ -508,32 +565,39 @@ function drawStream(ctx: CanvasRenderingContext2D, L: Layout, look: Look) {
 
 function drawSteam(ctx: CanvasRenderingContext2D, L: Layout, look: Look) {
   if (look.phase === 'pour' && look.steam < 0.05) return
-  const { pot } = L
+  const { pot, bed } = L
   // Sealed pot: a thin leak at the rim. Open pot: the whole surface goes up.
-  const escaping = look.covered ? 0.22 : 1
-  const puffs = look.covered ? 6 : 12
-  const strength = Math.max(look.steam, look.phase === 'fluff' ? 0.5 : 0) * escaping
+  const escaping = look.covered ? 0.34 : 1
+  const puffs = look.covered ? 8 : 12
+  const strength = Math.max(look.steam, look.phase === 'fluff' ? 0.7 : 0) * escaping
   if (strength < 0.03) return
+  // Room above the pot to fill; on a tall canvas the column should reach.
+  const rise = Math.max(70, Math.min(pot.y - 6, 190))
+  // An open pot steams off the surface of the grain, not off its rim.
+  const from = look.covered ? pot.y - 4 : bed.y + bed.h - look.swell * bed.h
 
   ctx.save()
   ctx.globalCompositeOperation = 'lighter'
   for (let i = 0; i < puffs; i++) {
     const seed = i * 1.7
-    const life = ((look.t * 0.32 + i / puffs) % 1)
+    const life = (look.t * 0.32 + i / puffs) % 1
+    // Under a lid it escapes as a thin curl at the seam, drifting outward as it
+    // goes; open, it comes off the whole surface.
+    const drift = Math.sin(look.t * 0.9 + seed) * (2 + life * (look.covered ? 26 : 20))
     const x =
       pot.x +
       (look.covered
         ? i % 2
-          ? pot.w - 8
-          : 8
-        : pot.w * (0.16 + 0.68 * ((i * 7) % puffs) / puffs)) +
-      Math.sin(look.t * 0.9 + seed) * (8 + life * 22)
-    const y = pot.y - 2 - life * (look.covered ? 26 : 58)
-    const r = (7 + life * (look.covered ? 12 : 26)) * (0.7 + strength * 0.6)
-    const a = (1 - life) * life * 4 * 0.11 * strength
+          ? pot.w - 4 + life * 5
+          : 4 - life * 5
+        : pot.w * (0.16 + (0.68 * ((i * 7) % puffs)) / puffs)) +
+      drift
+    const y = from - life * rise * (look.covered ? 0.55 : 0.9)
+    const r = (look.covered ? 3.5 : 6) + life * rise * (look.covered ? 0.13 : 0.13)
+    const a = (1 - life) * life * 4 * (look.covered ? 0.12 : 0.07) * strength
     const g = ctx.createRadialGradient(x, y, 0, x, y, r)
-    g.addColorStop(0, `rgba(236,232,224,${a})`)
-    g.addColorStop(1, 'rgba(236,232,224,0)')
+    g.addColorStop(0, `rgba(246,240,230,${a})`)
+    g.addColorStop(1, 'rgba(246,240,230,0)')
     ctx.fillStyle = g
     ctx.beginPath()
     ctx.arc(x, y, r, 0, Math.PI * 2)

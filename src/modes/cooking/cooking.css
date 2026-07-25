@@ -20,11 +20,10 @@
 }
 
 .cook-canvas {
-  /* Capped so the pot stays a pot on a tall screen instead of drifting to the
-     bottom of a hall. */
+  /* Fills whatever the panel leaves. Capping it would only move the empty space
+     outside the canvas, where the scene can't cover it. */
   flex: 1 1 auto;
   min-height: 190px;
-  max-height: 400px;
   width: 100%;
   display: block;
   touch-action: none;
@@ -52,6 +51,14 @@
 
 .cook-row .btn-primary {
   flex: 1.4 1 0;
+}
+
+.chip-locked {
+  font-family: var(--mono);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #5d5246;
 }
 
 .cook-hint {
@@ -120,7 +127,7 @@
 
 .part {
   display: grid;
-  grid-template-columns: 62px 1fr;
+  grid-template-columns: 84px 1fr;
   align-items: center;
   gap: 4px 9px;
   font-size: 10.5px;

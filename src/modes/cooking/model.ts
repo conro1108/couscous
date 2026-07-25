@@ -263,7 +263,7 @@ function describe(s: State, d: Dish, separated: number, score: number) {
   if (score >= 0.88)
     return {
       title: 'Perfect',
-      note: `Separate, tender, steaming. Every grain its own grain. ${d.name.toLowerCase()}, done properly.`,
+      note: `Separate, tender, steaming. Every grain its own grain. ${d.name}, done properly.`,
     }
   if (score >= 0.68)
     return {

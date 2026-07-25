@@ -48,7 +48,7 @@ export default function Menu() {
         {CARDS.map((c, i) => (
           <button
             key={c.id}
-            className="card"
+            className="mode-card"
             style={
               {
                 '--accent': c.accent,

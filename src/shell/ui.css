@@ -61,7 +61,14 @@
     0 6px 18px -8px color-mix(in srgb, var(--accent) 70%, transparent);
 }
 
+/* Repeats the gradient because `.btn:active` outranks `.btn-primary` on its
+   own, which otherwise turns a held primary button grey. */
 .btn-primary:active {
+  background: linear-gradient(
+    180deg,
+    color-mix(in srgb, var(--accent) 92%, #fff),
+    var(--accent)
+  );
   filter: brightness(0.94);
 }
 

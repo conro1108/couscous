@@ -19,9 +19,11 @@ import {
 } from './model'
 import {
   assignClumps,
+  bakeSwell,
   comb,
   createField,
   fluffMetrics,
+  remapField,
   step,
   type Field,
 } from './pot'
@@ -92,10 +94,10 @@ export default function Cooking() {
       const L = layout(r.width, r.height, d.grainScale)
       const old = fieldRef.current
       layoutRef.current = L
-      // The bed's positions are absolute, so any change to it — height included
-      // — invalidates them. Only an identical bed keeps its grains.
-      if (!old || !sameBed(old.bed, L.bed))
-        fieldRef.current = createField(L.bed, L.radius, 3)
+      // The bed's positions are absolute, so a resize invalidates them — but
+      // the batch has to survive it, so move the grains rather than replace.
+      if (!old) fieldRef.current = createField(L.bed, L.radius, 3)
+      else if (!sameBed(old.bed, L.bed)) remapField(old, L.bed, L.radius)
     }
     resize()
     const ro = new ResizeObserver(resize)
@@ -185,6 +187,8 @@ export default function Cooking() {
     const d = dish(s.dishId)
     // A batch that never got enough water is drier and clings less; one that sat
     // in spare water clings much more.
+    // Fix the swollen bed in place before anyone puts a fork in it.
+    bakeSwell(field, swellOf(s))
     assignClumps(field, d.clumpiness * (0.5 + 0.5 * s.hydration), s.mush, 11)
     stateRef.current = { ...s, phase: 'fluff', covered: false }
     navigator.vibrate?.(16)
@@ -267,8 +271,12 @@ export default function Cooking() {
                   disabled={!open || ui.water > 0}
                   onClick={() => reset(x.id)}
                 >
-                  <span>{open ? x.name : 'Locked'}</span>
-                  <Stars n={progress[x.id] ?? 0} />
+                  <span>{x.name}</span>
+                  {open ? (
+                    <Stars n={progress[x.id] ?? 0} />
+                  ) : (
+                    <span className="chip-locked">locked</span>
+                  )}
                 </button>
               )
             })}
@@ -420,6 +428,11 @@ type Frame = {
   fork: { x: number; y: number } | null
 }
 
+/** Bed lift from hydration — 1 once `bakeSwell` has folded it into the field. */
+function swellOf(s: State) {
+  return s.phase === 'fluff' || s.phase === 'done' ? 1 : 1 + s.hydration * 0.42
+}
+
 function look(s: State, f: Frame): Look {
   const d = dish(s.dishId)
   const free = Math.max(0, s.water - s.hydration * d.ratio)
@@ -432,6 +445,7 @@ function look(s: State, f: Frame): Look {
     tint: d.tint,
     covered: s.covered,
     lid: f.lid,
+    swell: swellOf(s),
     phase: s.phase,
     pouring: f.pouring && s.phase === 'pour',
     fork: f.fork,

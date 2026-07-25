@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import {
   assignClumps,
+  bakeSwell,
   clumpedCount,
   comb,
   createField,
   fluffMetrics,
+  remapField,
   step,
   tinesFor,
   type Field,
@@ -69,6 +71,66 @@ describe('the bed', () => {
     for (let i = 0; i < 600; i++) step(field, 1 / 60)
     const moving = field.grains.filter((g) => Math.abs(g.vx) + Math.abs(g.vy) > 0.6)
     expect(moving.length).toBe(0)
+  })
+})
+
+describe('surviving a resize', () => {
+  it('keeps every grain, its clump and its place in the bed', () => {
+    const field = make()
+    assignClumps(field, 0.5, 0.1)
+    const clumpedBefore = clumpedCount(field)
+    // Fractional position of one grain within the bed, to compare after.
+    const g = field.grains[40]
+    const fx = (g.x - BED.x) / BED.w
+    const fy = (g.y - BED.y) / BED.h
+
+    const bigger = { x: 30, y: 140, w: 340, h: 90 }
+    remapField(field, bigger, 5)
+
+    expect(field.grains.length).toBe(make().grains.length)
+    expect(clumpedCount(field)).toBe(clumpedBefore)
+    expect(field.radius).toBe(5)
+    expect((g.x - bigger.x) / bigger.w).toBeCloseTo(fx, 6)
+    expect((g.y - bigger.y) / bigger.h).toBeCloseTo(fy, 6)
+  })
+
+  it('leaves the grains combable in their new home', () => {
+    const field = make()
+    assignClumps(field, 0.6, 0.1)
+    const bigger = { x: 30, y: 140, w: 340, h: 90 }
+    remapField(field, bigger, 5)
+    const before = clumpedCount(field)
+    comb(
+      field,
+      { x: bigger.x, y: bigger.y + bigger.h / 2 },
+      { x: bigger.x + bigger.w, y: bigger.y + bigger.h / 2 },
+    )
+    expect(clumpedCount(field)).toBeLessThan(before)
+  })
+})
+
+describe('baking the swell', () => {
+  it('lifts the bed off its base without moving the base', () => {
+    const field = make()
+    const base = BED.y + BED.h
+    const before = field.grains.map((g) => g.y)
+    bakeSwell(field, 1.4)
+    field.grains.forEach((g, i) => {
+      expect(base - g.y).toBeCloseTo((base - before[i]) * 1.4, 6)
+    })
+  })
+
+  it('puts the fork and the drawn bed in the same place', () => {
+    // The whole point: comb where the swollen bed is drawn and it must connect.
+    const field = make()
+    assignClumps(field, 0.8, 0)
+    bakeSwell(field, 1.4)
+    const top = Math.min(...field.grains.map((g) => g.y))
+    const before = clumpedCount(field)
+    for (let y = top; y < BED.y + BED.h; y += field.radius * 1.6)
+      comb(field, { x: BED.x - 10, y }, { x: BED.x + BED.w + 10, y })
+    expect(before).toBeGreaterThan(0)
+    expect(clumpedCount(field)).toBe(0)
   })
 })
 

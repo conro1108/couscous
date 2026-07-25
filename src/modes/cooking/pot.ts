@@ -123,15 +123,16 @@ export function assignClumps(
     return
   }
 
-  const perClump = 6 + Math.round(mush * 14)
-  const seeds = Math.max(1, Math.round(target / perClump))
+  // Seed until the target is met rather than dividing it up in advance: the
+  // number of grains a seed picks up depends on where it lands, so a fixed
+  // seed count lands anywhere between half and double the intended fraction.
   let assigned = 0
 
-  for (let c = 0; c < seeds && assigned < target; c++) {
+  for (let c = 0; c < 80 && assigned < target; c++) {
     const start = field.grains[Math.floor(rnd() * field.grains.length)]
     // Grow outward from the seed by distance, which gives blobs rather than the
     // rectangles a row/column walk would produce.
-    const reach = field.radius * (2.2 + rnd() * 2.6) * (1 + mush)
+    const reach = field.radius * (4.4 + rnd() * 3.4) * (1 + mush)
     for (const g of field.grains) {
       if (g.clump !== -1 || assigned >= target) continue
       const dx = g.x - start.x
@@ -145,6 +146,43 @@ export function assignClumps(
 
   field.clumpedAtStart = assigned
   field.wastedStroke = 0
+}
+
+/**
+ * Moves an existing bed into a new one, keeping every grain's clump, shade and
+ * motion. The panel below the pot changes height between phases, which resizes
+ * the canvas mid-batch; rebuilding the field there would silently throw away
+ * the lumps the player is halfway through breaking up.
+ */
+export function remapField(field: Field, bed: Bed, radius: number): void {
+  const sx = bed.w / field.bed.w
+  const sy = bed.h / field.bed.h
+  for (const g of field.grains) {
+    g.x = bed.x + (g.x - field.bed.x) * sx
+    g.hx = bed.x + (g.hx - field.bed.x) * sx
+    g.y = bed.y + (g.y - field.bed.y) * sy
+    g.hy = bed.y + (g.hy - field.bed.y) * sy
+    g.vx *= sx
+    g.vy *= sy
+  }
+  field.bed = bed
+  field.radius = radius
+}
+
+/**
+ * Bakes the hydration swell into the grain positions.
+ *
+ * The renderer lifts the bed as it hydrates, but the fork hit-tests against the
+ * field. Baking the swell in when the lid comes off puts drawing and combing
+ * back in the same space, so the fork catches the grains it looks like it is
+ * catching.
+ */
+export function bakeSwell(field: Field, swell: number): void {
+  const base = field.bed.y + field.bed.h
+  for (const g of field.grains) {
+    g.y = base - (base - g.y) * swell
+    g.hy = base - (base - g.hy) * swell
+  }
 }
 
 export type Tine = { x: number; y: number }
