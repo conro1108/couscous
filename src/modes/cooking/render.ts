@@ -67,7 +67,7 @@ export type Look = {
   lid: number
   /** Bed lift from hydration. 1 once the swell has been baked into the field. */
   swell: number
-  phase: 'pour' | 'steep' | 'fluff' | 'done'
+  phase: 'butter' | 'bloom' | 'pour' | 'steep' | 'fluff' | 'pour2' | 'steep2' | 'fluff2' | 'done'
   /** Water is coming in right now. */
   pouring: boolean
   /** Pointer position for the fork, in layout space. Null when not held. */

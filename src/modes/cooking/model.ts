@@ -94,7 +94,7 @@ export function dish(id: DishId): Dish {
   return DISHES.find((d) => d.id === id) ?? DISHES[0]
 }
 
-export type Phase = 'pour' | 'steep' | 'fluff' | 'done'
+export type Phase = 'butter' | 'bloom' | 'pour' | 'steep' | 'fluff' | 'pour2' | 'steep2' | 'fluff2' | 'done'
 
 export type State = {
   dishId: DishId
@@ -110,6 +110,9 @@ export type State = {
   evenness: number
   /** Seconds of fluffing left before it is too cold to bother. */
   fluffLeft: number
+  butterLevel: number
+  bloomLevel: number
+  secondRound: boolean
   result: Result | null
 }
 
@@ -134,7 +137,7 @@ export const MAX_WATER = 2.6
 export function initialState(dishId: DishId = 'plain'): State {
   return {
     dishId,
-    phase: 'pour',
+    phase: dishId === 'buttered' ? 'butter' : dishId === 'saffron' ? 'bloom' : 'pour',
     water: 0,
     covered: false,
     elapsed: 0,
@@ -143,6 +146,9 @@ export function initialState(dishId: DishId = 'plain'): State {
     steam: 0,
     evenness: 1,
     fluffLeft: FLUFF_SECONDS,
+    butterLevel: 0,
+    bloomLevel: 0,
+    secondRound: false,
     result: null,
   }
 }
@@ -157,13 +163,16 @@ export function capacity(s: State): number {
  * wall-clock time up so a five minute steep takes fifteen seconds to play.
  */
 export function advance(s: State, dt: number): State {
-  if (s.phase === 'pour') {
+  if (s.phase === 'butter' || s.phase === 'bloom') {
+    return s
+  }
+  if (s.phase === 'pour' || s.phase === 'pour2') {
     return s.covered ? { ...s, steam: Math.min(1, s.steam + dt / 6) } : s
   }
-  if (s.phase === 'fluff') {
+  if (s.phase === 'fluff' || s.phase === 'fluff2') {
     return { ...s, fluffLeft: Math.max(0, s.fluffLeft - dt) }
   }
-  if (s.phase !== 'steep') return s
+  if (s.phase !== 'steep' && s.phase !== 'steep2') return s
 
   const d = dish(s.dishId)
 
@@ -212,12 +221,15 @@ export function evaluate(
 
   // A weighted mean, not a product: one slip should cost a star, not the batch.
   // The floor is instead enforced by the failure cases in `describe`.
-  const score = clamp01(
+  let score = clamp01(
     hydrationMark * 0.36 +
       textureMark * 0.24 +
       separateMark * 0.26 +
       evenMark * 0.14,
   )
+  if (s.dishId === 'buttered' && s.butterLevel < 0.9) score *= 0.5
+  if (s.dishId === 'saffron' && s.bloomLevel < 0.9) score *= 0.5
+  if (s.dishId === 'coarse' && !s.secondRound) score *= 0.5
 
   const parts: Part[] = [
     { label: 'hydration', value: hydrationMark, note: hydrationNote(s, d) },

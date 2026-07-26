@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import ModeFrame from '../../shell/ModeFrame'
 import {
   advance,
-  capacity,
   DISHES,
   dish,
   evaluate,
@@ -124,15 +123,15 @@ export default function Cooking() {
       const L = layoutRef.current!
       const field = fieldRef.current!
 
-      if (pouringRef.current && s.phase === 'pour') {
+      if (pouringRef.current && (s.phase === 'pour' || s.phase === 'pour2')) {
         s.water = Math.min(MAX_WATER, s.water + POUR_RATE * dt)
       }
       // Steeping runs on pot time; pouring and fluffing run on wall time.
-      stateRef.current = advance(s, s.phase === 'steep' ? dt * TIME_SCALE : dt)
+      stateRef.current = advance(s, (s.phase === 'steep' || s.phase === 'steep2') ? dt * TIME_SCALE : dt)
       lidRef.current += ((stateRef.current.covered ? 1 : 0) - lidRef.current) * Math.min(1, dt * 7)
       step(field, dt)
 
-      if (stateRef.current.phase === 'fluff' && stateRef.current.fluffLeft <= 0) {
+      if ((stateRef.current.phase === 'fluff' || stateRef.current.phase === 'fluff2') && stateRef.current.fluffLeft <= 0) {
         serveRef.current()
       }
 
@@ -167,37 +166,50 @@ export default function Cooking() {
 
   const lidOn = () => {
     const s = stateRef.current
-    if (s.phase !== 'pour') return
-    stateRef.current = { ...s, phase: 'steep', covered: true }
-    navigator.vibrate?.(12)
-    sync()
+    if (s.phase === 'pour') {
+      stateRef.current = { ...s, phase: s.dishId === 'saffron' ? 'bloom' : 'steep', covered: s.dishId !== 'saffron' }
+      navigator.vibrate?.(12)
+      sync()
+    } else if (s.phase === 'bloom') {
+      stateRef.current = { ...s, phase: 'steep', covered: true }
+      navigator.vibrate?.(12)
+      sync()
+    } else if (s.phase === 'pour2') {
+      stateRef.current = { ...s, phase: 'steep2', covered: true }
+      navigator.vibrate?.(12)
+      sync()
+    }
   }
 
   const toggleLid = () => {
     const s = stateRef.current
-    if (s.phase !== 'steep') return
+    if (s.phase !== 'steep' && s.phase !== 'steep2') return
     stateRef.current = { ...s, covered: !s.covered }
     sync()
   }
 
   const startFluff = () => {
     const s = stateRef.current
-    if (s.phase !== 'steep') return
+    if (s.phase !== 'steep' && s.phase !== 'steep2') return
     const field = fieldRef.current!
     const d = dish(s.dishId)
-    // A batch that never got enough water is drier and clings less; one that sat
-    // in spare water clings much more.
-    // Fix the swollen bed in place before anyone puts a fork in it.
     bakeSwell(field, swellOf(s))
     assignClumps(field, d.clumpiness * (0.5 + 0.5 * s.hydration), s.mush, 11)
-    stateRef.current = { ...s, phase: 'fluff', covered: false }
+    stateRef.current = { ...s, phase: s.phase === 'steep2' ? 'fluff2' : 'fluff', covered: false }
     navigator.vibrate?.(16)
     sync()
   }
 
   const serve = () => {
     const s = stateRef.current
-    if (s.phase !== 'fluff') return
+    if (s.phase !== 'fluff' && s.phase !== 'fluff2') return
+    
+    if (s.dishId === 'coarse' && s.phase === 'fluff') {
+      stateRef.current = { ...s, phase: 'pour2', fluffLeft: FLUFF_SECONDS, secondRound: true }
+      sync()
+      return
+    }
+
     const { separated, overworked } = fluffMetrics(fieldRef.current!)
     const result = evaluate(s, separated, overworked)
     stateRef.current = { ...s, phase: 'done', result }
@@ -224,7 +236,7 @@ export default function Cooking() {
   }
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (stateRef.current.phase !== 'fluff') return
+    if (stateRef.current.phase !== 'fluff' && stateRef.current.phase !== 'fluff2') return
     e.currentTarget.setPointerCapture(e.pointerId)
     forkRef.current = toLayout(e)
   }
@@ -243,9 +255,7 @@ export default function Cooking() {
   /* Render ---------------------------------------------------------------- */
 
   const d = dish(ui.dishId)
-  const idealFrac = d.ratio / MAX_WATER
   const waterFrac = ui.water / MAX_WATER
-  const tolFrac = d.tolerance / MAX_WATER
   const waterState =
     ui.water > d.ratio + d.tolerance * 0.55
       ? 'over'
@@ -260,7 +270,50 @@ export default function Cooking() {
       actions={<Stars n={progress[ui.dishId] ?? 0} />}
     >
       <div className="cook">
-        {ui.phase === 'pour' && (
+        {ui.phase === 'butter' && (
+            <>
+              <p className="cook-hint">Rub the butter in until every grain is coated.</p>
+              <Gauge label="butter" value={ui.butterLevel} text="" />
+              <button
+                className="btn btn-primary"
+                onPointerDown={() => {
+                   let b = stateRef.current.butterLevel + 0.1
+                   if (b >= 1) {
+                     stateRef.current = { ...stateRef.current, butterLevel: 1, phase: 'pour' }
+                   } else {
+                     stateRef.current = { ...stateRef.current, butterLevel: b }
+                   }
+                   sync()
+                }}
+              >
+                Rub Butter
+              </button>
+            </>
+          )}
+          {ui.phase === 'bloom' && (
+            <>
+              <p className="cook-hint">Wait for the saffron to bloom and colour the water.</p>
+              <Gauge label="bloom" value={ui.bloomLevel} text="" />
+              <button
+                className="btn btn-primary btn-hold"
+                onPointerDown={() => {
+                  let b = stateRef.current.bloomLevel + 0.1
+                  if (b >= 1) {
+                    stateRef.current = { ...stateRef.current, bloomLevel: 1 }
+                  } else {
+                    stateRef.current = { ...stateRef.current, bloomLevel: b }
+                  }
+                  sync()
+                }}
+              >
+                Stir / Bloom
+              </button>
+              <button className="btn" disabled={ui.bloomLevel < 0.9} onClick={lidOn}>
+                Lid on, heat off
+              </button>
+            </>
+          )}
+          {(ui.phase === 'pour' || ui.phase === 'pour2') && (
           <div className="chip-row">
             {DISHES.map((x) => {
               const open = unlocked(progress, x.id)
@@ -285,7 +338,7 @@ export default function Cooking() {
 
         <canvas
           ref={canvasRef}
-          className={`cook-canvas ${ui.phase === 'fluff' ? 'combing' : ''}`}
+          className={`cook-canvas ${ui.phase === 'fluff' || ui.phase === 'fluff2' ? 'combing' : ''}`}
           onPointerDown={onPointerDown}
           onPointerMove={onPointerMove}
           onPointerUp={onPointerUp}
@@ -299,8 +352,7 @@ export default function Cooking() {
               <Gauge
                 label="water"
                 value={waterFrac}
-                text={`${ui.water.toFixed(2)} : 1`}
-                zone={{ from: idealFrac - tolFrac * 0.3, to: idealFrac + tolFrac * 0.3 }}
+                text=""
                 tone={waterState}
               />
               <button
@@ -328,19 +380,18 @@ export default function Cooking() {
             </>
           )}
 
-          {ui.phase === 'steep' && (
+          {(ui.phase === 'steep' || ui.phase === 'steep2') && (
             <>
               <Gauge
                 label="hydration"
                 value={ui.hydration}
-                text={hydrationText(ui)}
-                zone={{ from: 0.92, to: 1 }}
+                text=""
                 tone={ui.hydration > 0.92 ? 'good' : ''}
               />
               <Gauge
                 label={ui.mush > 0.02 ? 'going gluey' : 'steam'}
                 value={ui.mush > 0.02 ? ui.mush : ui.steam}
-                text={ui.mush > 0.02 ? 'water left over' : ui.covered ? 'trapped' : 'escaping'}
+                text=""
                 tone={ui.mush > 0.02 ? 'over' : ''}
               />
               <div className="cook-row">
@@ -354,13 +405,13 @@ export default function Cooking() {
             </>
           )}
 
-          {ui.phase === 'fluff' && (
+          {(ui.phase === 'fluff' || ui.phase === 'fluff2') && (
             <>
               <p className="cook-hint big">Comb the fork through it. Break up every lump.</p>
               <Gauge
                 label="cooling"
                 value={ui.fluffLeft / FLUFF_SECONDS}
-                text={`${ui.fluffLeft.toFixed(1)}s`}
+                text=""
                 tone={ui.fluffLeft < 4 ? 'over' : ''}
               />
               <button className="btn btn-primary" onClick={serve}>
@@ -414,13 +465,6 @@ function nextDish(progress: Progress, current: DishId): DishId | null {
   return next && unlocked(progress, next.id) ? next.id : null
 }
 
-function hydrationText(s: State) {
-  const cap = capacity(s)
-  if (s.hydration >= 0.995) return 'full'
-  if (cap < 0.995 && s.hydration >= cap - 0.005) return `stuck at ${Math.round(cap * 100)}%`
-  return `${Math.round(s.hydration * 100)}%`
-}
-
 type Frame = {
   lid: number
   t: number
@@ -446,8 +490,8 @@ function look(s: State, f: Frame): Look {
     covered: s.covered,
     lid: f.lid,
     swell: swellOf(s),
-    phase: s.phase,
-    pouring: f.pouring && s.phase === 'pour',
+    phase: s.phase === 'pour2' ? 'pour' : s.phase === 'steep2' ? 'steep' : s.phase === 'fluff2' ? 'fluff' : s.phase as Look['phase'],
+    pouring: f.pouring && (s.phase === 'pour' || s.phase === 'pour2'),
     fork: f.fork,
     t: f.t,
   }
