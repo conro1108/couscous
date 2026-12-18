@@ -1,0 +1,576 @@
+.game {
+  position: relative;
+  min-height: 100dvh;
+  background: #32161a70;
+  padding: max(18px, env(safe-area-inset-top)) 3vw
+    max(18px, env(safe-area-inset-bottom));
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  font-size: clamp(23px, 2.2vw, 32px);
+}
+.game header {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+.game header h1 {
+  display: flex;
+  align-items: center;
+  gap: 0.35em;
+  font-size: clamp(38px, 4.2vw, 68px);
+  color: #fff4cc;
+  text-shadow:
+    0 0.07em var(--ink),
+    0 0.1em var(--ink);
+  -webkit-text-stroke: 0.11em var(--ink);
+  paint-order: stroke fill;
+}
+.game header .pixel {
+  width: 1em;
+  height: 1em;
+}
+.game .settings {
+  justify-self: end;
+}
+.game .settings button {
+  width: 50px;
+  min-height: 0;
+}
+.back {
+  justify-self: start;
+  font-size: 28px;
+}
+.back .arrow {
+  transform: rotate(180deg);
+}
+.game section {
+  width: min(96%, 920px);
+  margin-block: auto;
+}
+.panel {
+  padding: clamp(20px, 2.5vw, 40px);
+  --depth: 9px;
+  filter: drop-shadow(0 6px 0 #38170f70);
+}
+.game h2 {
+  font-size: 1.55em;
+}
+.game button:disabled {
+  filter: grayscale(0.7);
+  opacity: 0.72;
+}
+.game .sand {
+  width: min(100%, max(520px, (100dvh - 274px) * 1.8), 1160px);
+  display: grid;
+  gap: 14px;
+  padding: 20px 22px 30px;
+}
+.sand-head,
+.tools {
+  display: flex;
+  justify-content: space-between;
+}
+.tank {
+  border: 4px solid var(--ink);
+}
+.tank canvas {
+  display: block;
+  width: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+  cursor: crosshair;
+}
+.tools {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+}
+.tools .key {
+  padding: 0.4em 0.25em 0.55em;
+  font-size: clamp(22px, 2vw, 30px);
+  gap: 0.25em;
+}
+.up,
+.down {
+  border: 0.27em solid transparent;
+  border-bottom: 0.35em solid;
+  margin-bottom: 0.27em;
+}
+.down {
+  transform: rotate(180deg);
+  margin: 0.27em 0 0;
+}
+@media (max-width: 760px) {
+  .game section {
+    width: 100%;
+  }
+  .game .settings {
+    gap: 5px;
+  }
+  .game .settings button {
+    width: 40px;
+  }
+  .game header h1 {
+    font-size: clamp(26px, 7.4vw, 38px);
+  }
+  .game .back {
+    font-size: 23px;
+    min-height: 40px;
+    padding: 0.35em 0.54em 0.52em;
+    gap: 0.3em;
+  }
+  .game .sand {
+    padding: 16px 14px 24px;
+  }
+  .tools {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+@media (max-width: 520px) {
+  .game header h1 .pixel {
+    display: none;
+  }
+  .tank canvas {
+    height: min(49dvh, 100vw);
+  }
+}
+
+.game .cooking-board {
+  display: grid;
+  width: min(100%, 710px);
+  gap: 2.1dvh;
+  text-align: center;
+  justify-items: center;
+  padding-bottom: max(30px, 3vw);
+}
+.scoreboard {
+  display: flex;
+  width: 100%;
+  align-items: center;
+  justify-content: space-between;
+}
+.scoreboard div {
+  display: flex;
+  gap: 4px;
+}
+.scoreboard .pixel {
+  width: 1em;
+}
+.cook-screen {
+  width: 100%;
+  background: #332a3d;
+  color: #fff7da;
+  border: 4px solid var(--ink);
+  padding: 2.4dvh 7% 4dvh;
+}
+.cook-screen p {
+  color: #ffe07d;
+}
+.stove {
+  width: min(100%, 36dvh);
+  margin: 1dvh 0;
+}
+.meter {
+  position: relative;
+  background: #bf5250;
+  height: max(28px, 5dvh);
+  border: 4px solid #211624;
+}
+.meter div {
+  position: absolute;
+  height: 100%;
+  background: linear-gradient(
+    to right,
+    #65bc70 33%,
+    #ceff7b 33% 67%,
+    #65bc70 67%
+  );
+  border-inline: 3px solid #32203a;
+}
+.meter span {
+  position: absolute;
+  top: -10px;
+  bottom: -10px;
+  width: 9px;
+  margin-left: -4px;
+  background: white;
+  box-shadow: 0 0 0 3px #221a26;
+}
+.action {
+  width: min(80%, 310px);
+  font-size: 1.25em;
+}
+.steam,
+.drop,
+.flame,
+.lid,
+.fork {
+  animation: bob 1s steps(4) infinite alternate;
+}
+.flame,
+.lid {
+  animation-duration: 0.25s;
+}
+.drop {
+  animation: drip 0.7s steps(6) infinite;
+}
+.fork {
+  animation: stir 0.65s steps(6) infinite alternate;
+}
+@keyframes bob {
+  to {
+    transform: translateY(-2px);
+  }
+}
+@keyframes drip {
+  to {
+    transform: translateY(8px);
+    opacity: 0.3;
+  }
+}
+@keyframes stir {
+  to {
+    transform: translate(-38px, 1px);
+  }
+}
+
+.business {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: center;
+  gap: 4%;
+  text-align: center;
+}
+.bakery .bowl {
+  width: min(98%, 42dvh);
+  margin: 3dvh auto;
+}
+.store {
+  display: grid;
+  gap: 8px;
+  font-size: 0.98em;
+}
+.store > p {
+  font-size: 0.83em;
+  margin-block: 4px;
+}
+.store button {
+  padding: 0.36em 0.6em 0.53em;
+  text-align: left;
+}
+.store small {
+  color: #944119;
+  font-size: 0.78em;
+}
+.store strong {
+  margin-left: auto;
+}
+.store .rate {
+  display: block;
+  font-size: 0.78em;
+}
+.offer button {
+  margin: 8px 4px;
+}
+@media (max-width: 760px) {
+  .business {
+    grid-template-columns: 1fr;
+    gap: 12px;
+    padding: 14px 16px 20px;
+  }
+  .bakery .bowl {
+    width: min(46vw, 22dvh);
+    margin: 6px auto;
+  }
+  .bakery p {
+    font-size: 21px;
+  }
+  .store {
+    gap: 5px;
+  }
+  .store button {
+    padding: 0.25em 0.75em 0.44em;
+  }
+  .store h2 {
+    font-size: 1.18em;
+  }
+  .store .rate {
+    font-size: 18px;
+  }
+}
+
+.game .novel {
+  width: min(100%, 800px);
+  display: grid;
+  gap: 2dvh;
+}
+.story-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.story-bar button {
+  font-size: 0.9em;
+}
+.scene {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  gap: 10%;
+  align-items: flex-end;
+  height: clamp(125px, 25dvh, 260px);
+  border: 4px solid var(--ink);
+  overflow: hidden;
+  background: #ffd680 url(/kitchen.webp) center 91% / 100% auto;
+  padding-bottom: 3%;
+}
+.box {
+  background: linear-gradient(#653c39 60%, #8c4d34 60% 63%, #b56d40 63%);
+}
+.floor {
+  background: linear-gradient(#332a3d 66%, #542b2d 66% 70%, #80534c 70%);
+}
+.sky {
+  background-size: 185%;
+  background-position: 46% 14%;
+}
+.pot {
+  background: linear-gradient(
+    #32273d 55%,
+    #f8a347 55% 70%,
+    #fd5b47 70% 75%,
+    #ca302f 75%
+  );
+}
+.scene .pixel {
+  width: 100%;
+  height: 100%;
+}
+.extra {
+  position: absolute;
+  width: 8%;
+  filter: brightness(0.8);
+}
+.hero,
+.friend,
+.raisin {
+  width: min(18%, 13vh);
+  filter: drop-shadow(0 5px #32161c66);
+  animation: bob 0.7s steps(2) infinite alternate;
+}
+.friend {
+  filter: hue-rotate(-16deg);
+  animation-delay: -0.5s;
+}
+.raisin {
+  filter: hue-rotate(228deg) brightness(0.67);
+  transform: scaleY(1.2);
+}
+.tines {
+  height: 90%;
+  align-self: start;
+  transform: rotate(20deg) translateY(-16%);
+}
+.novel h3 {
+  font-size: 1.15em;
+  margin: 0 0 6px;
+  font-weight: normal;
+  color: #963b20;
+}
+.novel p {
+  font:
+    500 clamp(17px, 1.55vw, 21px)/1.37 system-ui,
+    sans-serif;
+}
+.choices {
+  display: grid;
+  gap: 7px;
+  margin-bottom: 8px;
+}
+.choices .key {
+  justify-content: flex-start;
+  text-align: left;
+  font-size: 0.94em;
+}
+.endings {
+  margin: 0;
+  columns: 2;
+}
+.endings li {
+  padding: 0.35em 0;
+  break-inside: avoid;
+}
+@media (max-width: 540px) {
+  .game .novel {
+    gap: 12px;
+    padding: 18px;
+  }
+  .scene {
+    height: 18dvh;
+  }
+  .story-bar h2 {
+    font-size: 1.3em;
+  }
+  .endings {
+    columns: 1;
+  }
+  .novel p {
+    font-size: 16px;
+  }
+}
+@media (max-height: 715px) {
+  .game {
+    padding-block: 10px;
+    gap: 10px;
+  }
+  .game .sand {
+    padding-block: 12px 20px;
+    gap: 8px;
+  }
+  .game .cooking-board {
+    gap: 9px;
+    padding-block: 14px 22px;
+  }
+  .cook-screen {
+    padding-block: 10px 20px;
+  }
+  .stove {
+    width: 30dvh;
+  }
+  .game .novel {
+    gap: 8px;
+  }
+  .scene {
+    height: 15dvh;
+  }
+}
+@media (max-height: 520px) and (orientation: landscape) {
+  .game header h1 {
+    font-size: 32px;
+  }
+  .game .settings button,
+  .game .back {
+    font-size: 22px;
+    width: auto;
+    height: 38px;
+    min-height: 0;
+  }
+  .game .sand {
+    width: min(100%, (100dvh - 100px) * 1.82 + 205px);
+    display: grid;
+    grid-template-columns: 1fr 162px;
+  }
+  .tank {
+    grid-row: 1/3;
+  }
+  .sand-head {
+    flex-direction: column;
+    align-items: center;
+  }
+  .tools {
+    grid-template-columns: 1fr 1fr;
+  }
+  .tools .key {
+    min-height: 38px;
+    font-size: 20px;
+  }
+  .game .cooking-board {
+    grid-template-columns: 1.6fr 1fr;
+    align-items: center;
+  }
+  .cook-screen {
+    grid-area: 1 / 1 / 4 / 2;
+  }
+  .cooking-board h2 {
+    font-size: 1.2em;
+  }
+  .cooking-board .stove {
+    width: 27dvh;
+  }
+  .scoreboard {
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+  }
+  .business {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+.tank {
+  position: relative;
+}
+.cursor {
+  display: none;
+  position: absolute;
+  width: 3.5%;
+  height: 6.4%;
+  transform: translate(-50%, -50%);
+  outline: 2px solid white;
+  border: 2px solid black;
+  pointer-events: none;
+}
+canvas:focus-visible + .cursor {
+  display: block;
+}
+.box::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #ffde8360;
+  clip-path: polygon(
+    44% 0,
+    61% 0,
+    61% 10%,
+    59% 10%,
+    59% 24%,
+    57% 24%,
+    57% 38%,
+    55% 38%,
+    55% 52%,
+    53% 52%,
+    53% 66%,
+    51% 66%,
+    51% 80%,
+    49% 80%,
+    49% 94%,
+    47% 94%,
+    47% 100%,
+    22% 100%,
+    22% 91%,
+    24% 91%,
+    24% 82%,
+    26% 82%,
+    26% 73%,
+    28% 73%,
+    28% 64%,
+    30% 64%,
+    30% 55%,
+    32% 55%,
+    32% 46%,
+    34% 46%,
+    34% 37%,
+    36% 37%,
+    36% 28%,
+    38% 28%,
+    38% 19%,
+    40% 19%,
+    40% 10%,
+    44% 10%
+  );
+}
+.box::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  width: 100%;
+  height: 6%;
+  background: linear-gradient(
+    to right,
+    #482b2e 43%,
+    #fff5ab 43% 62%,
+    #482b2e 62%
+  );
+}

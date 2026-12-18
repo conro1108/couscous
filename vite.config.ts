@@ -7,15 +7,15 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: { globPatterns: ['**/*.{js,css,html,woff2,webp,png,svg}'] },
       includeAssets: ['favicon.svg', 'apple-touch-icon.png'],
       manifest: {
         name: 'Couscous Simulator',
         short_name: 'Couscous',
-        description: 'Four small couscous machines.',
-        theme_color: '#12100e',
-        background_color: '#12100e',
+        description: 'Pour it, cook it, sell it, be it.',
+        theme_color: '#ffd06a',
+        background_color: '#ffd06a',
         display: 'standalone',
-        orientation: 'portrait',
         start_url: '/',
         icons: [
           { src: 'pwa-192.png', sizes: '192x192', type: 'image/png' },

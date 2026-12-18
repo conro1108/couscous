@@ -12,8 +12,7 @@
     "preview": "vite preview"
   },
   "dependencies": {
-    "@types/matter-js": "^0.20.2",
-    "matter-js": "^0.20.0",
+    "@fontsource/jersey-10": "^5.3.1",
     "react": "^19.2.7",
     "react-dom": "^19.2.7"
   },
@@ -26,6 +25,11 @@
     "typescript": "~6.0.2",
     "vite": "^8.1.1",
     "vite-plugin-pwa": "^1.0.3",
-    "vitest": "^3.2.4"
+    "vitest": "^5.1.2"
+  },
+  "overrides": {
+    "workbox-build": {
+      "glob": "^15.0.8"
+    }
   }
 }
