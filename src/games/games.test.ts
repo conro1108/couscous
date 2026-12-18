@@ -21,7 +21,7 @@ describe('sandbox', () => {
     expect(count).toBeGreaterThan(0)
     world.shake()
     for (const gravity of [1, -1]) {
-      if (world.gravity !== gravity) world.flip()
+      if (world.gy !== gravity) world.flip()
       for (let i = 0; i < HEIGHT + 25; i++) world.step()
       expect(world.cells.filter((c) => c > WALL)).toHaveLength(count)
       const emptyRow = gravity === 1 ? 0 : HEIGHT - 1

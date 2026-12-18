@@ -1,0 +1,506 @@
+.game.sandbox {
+  gap: 10px;
+  padding: max(12px, env(safe-area-inset-top)) 2vw
+    max(14px, env(safe-area-inset-bottom));
+}
+.game.sandbox h1 {
+  font-size: clamp(34px, 6dvh, 60px);
+}
+.game .sand {
+  --side: clamp(188px, 17vw, 256px);
+  --pad: clamp(14px, 1.4vw, 24px);
+  --ratio: 1.66667;
+  --max-height: calc(100dvh - 240px - 4vw);
+  width: min(
+    100%,
+    calc(
+      max(372px, var(--max-height)) * var(--ratio) + var(--side) + 3 *
+        var(--pad)
+    ),
+    1500px
+  );
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--side);
+  grid-template-rows: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: 'head size' 'tank tools' 'info tools' 'actions tools';
+  column-gap: var(--pad);
+  row-gap: 9px;
+  padding: var(--pad) var(--pad) calc(9px + var(--pad));
+  font-size: clamp(23px, 1.95vw, 32px);
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.sand .key {
+  min-height: 0;
+  min-width: 0;
+  padding: 5px 6px 10px;
+  gap: 0.34em;
+  font-size: inherit;
+}
+.sand .symbol {
+  width: 0.77em;
+  height: 0.77em;
+  flex-shrink: 0;
+}
+.sand-head {
+  grid-area: head;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  position: relative;
+  z-index: 1;
+}
+.scene-picker {
+  display: flex;
+  margin-right: auto;
+}
+.scene-picker button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 0.32em;
+  height: 44px;
+  min-width: 40px;
+}
+.scene-picker button:nth-child(2) {
+  min-width: 5.4em;
+}
+.scene-picker button:hover {
+  color: #bb4a12;
+}
+.scene-picker .arrow {
+  width: 0.4em;
+  height: 0.6em;
+}
+.scene-picker .symbol {
+  width: 0.6em;
+  height: 0.6em;
+  opacity: 0.7;
+}
+.scene-picker :first-child .arrow {
+  transform: rotate(180deg);
+}
+.sand-head .key {
+  height: 48px;
+  padding-inline: 0.55em;
+}
+.sand-head .key.tilt {
+  --face: #baeaff;
+  --top: #ebffff;
+  --shade: #68b3dd;
+}
+.sand-head .key.tilt.active {
+  --face: #b7ec72;
+  --shade: #56b452;
+}
+.sand-head .flip {
+  touch-action: none;
+  cursor: grab;
+}
+.sand-head .flip:active {
+  cursor: grabbing;
+}
+.compass {
+  display: flex;
+}
+.sensor-note {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 18px);
+  background: var(--ink);
+  color: var(--paper);
+  padding: 8px 12px;
+  font-size: 0.9em;
+  pointer-events: none;
+  border: 2px solid var(--paper);
+}
+.tank {
+  position: relative;
+  grid-area: tank;
+  background: #302941;
+  border: 4px solid var(--ink);
+  overflow: hidden;
+  min-height: 0;
+  aspect-ratio: var(--ratio);
+  width: 100%;
+}
+.tank canvas {
+  display: block;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  image-rendering: pixelated;
+  touch-action: none;
+  cursor: crosshair;
+}
+.tank:focus-within {
+  outline: 3px solid #127cca;
+  outline-offset: 1px;
+}
+.tank:has(canvas:focus:not(:focus-visible)) {
+  outline: none;
+}
+.brush-preview {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  border: 2px solid #fffde2;
+  box-shadow:
+    0 0 0 1px #201227a0,
+    inset 0 0 0 1px #201227a0;
+  border-radius: 50%;
+  pointer-events: none;
+}
+.sand-info {
+  grid-area: info;
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.9em;
+  line-height: 1;
+}
+.sand-info output {
+  white-space: nowrap;
+  color: #8a411c;
+}
+.sand-actions {
+  grid-area: actions;
+  display: grid;
+  grid-template-columns: 1.1fr 0.8fr 1.1fr 1fr 1fr;
+  gap: 6px;
+}
+.sand-actions button {
+  height: clamp(46px, 6dvh, 64px);
+}
+.sizes {
+  grid-area: size;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-left: 4px;
+}
+.sizes button {
+  display: grid;
+  width: clamp(39px, 3.2vw, 50px);
+  aspect-ratio: 1;
+  place-items: center;
+}
+.sizes button span {
+  background: var(--ink);
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.sizes .chosen {
+  background: var(--sun);
+  clip-path: var(--cut);
+}
+.sizes button:hover {
+  background: #ffdb6899;
+}
+.sand-tools {
+  grid-area: tools;
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(5, 1fr);
+  gap: 7px;
+}
+.sand-tools .key {
+  flex-direction: column;
+  gap: 0.12em;
+  padding: 6px 0 11px;
+  font-size: clamp(23px, 2vw, 31px);
+}
+.sand-tools .pixel {
+  width: clamp(29px, 4.7dvh, 46px);
+  height: clamp(29px, 4.7dvh, 46px);
+}
+.sand-tools .key:not(.gold):hover {
+  --face: #ffe7a1;
+  --shade: var(--rim);
+}
+
+.game .sand.square {
+  --ratio: 1;
+}
+@media (max-width: 820px), (orientation: portrait) {
+  .game .sand {
+    width: min(100%, max(340px, 100dvh - 492px));
+    --pad: 14px;
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto auto auto auto auto auto;
+    grid-template-areas: 'head' 'tank' 'info' 'tools' 'size' 'actions';
+    row-gap: 7px;
+  }
+
+  .sand-tools {
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 5px;
+  }
+  .sand-tools .key {
+    font-size: clamp(19px, 4vw, 26px);
+  }
+  .sand-tools .pixel {
+    width: clamp(24px, 3.4dvh, 38px);
+    height: clamp(24px, 3.4dvh, 38px);
+  }
+  .sizes {
+    justify-content: center;
+    gap: 8px;
+    font-size: 22px;
+  }
+  .sizes button {
+    width: 36px;
+  }
+}
+@media (max-width: 560px) {
+  .game.sandbox {
+    gap: 8px;
+  }
+  .game.sandbox h1 {
+    font-size: clamp(26px, 7.5vw, 37px);
+  }
+  .game .sand {
+    width: min(100%, max(316px, 100dvh - 402px));
+    --pad: 12px;
+    font-size: clamp(19px, 5.2vw, 23px);
+  }
+  .scene-picker button {
+    min-width: 28px;
+    height: 40px;
+  }
+  .scene-picker button:nth-child(2) {
+    min-width: 4.5em;
+  }
+  .scene-picker .symbol {
+    display: none;
+  }
+  .sand-head {
+    gap: 4px;
+  }
+  .sand-head .key {
+    padding-inline: 10px;
+    height: 40px;
+    gap: 4px;
+  }
+  .sand-tools .key {
+    padding: 6px 0 10px;
+    gap: 2px;
+  }
+  .sand-info {
+    font-size: clamp(16px, 4.5vw, 20px);
+  }
+  .sand-actions {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .sand-actions .key {
+    font-size: clamp(18px, 5vw, 22px);
+    height: 42px;
+    padding-inline: 0;
+  }
+  .sand-actions .symbol {
+    display: none;
+  }
+}
+@media (max-height: 760px) and (orientation: portrait) {
+  .game .sand {
+    width: min(100%, max(296px, 100dvh - 362px));
+    row-gap: 5px;
+  }
+  .sizes button {
+    width: 32px;
+  }
+  .sand-tools .pixel {
+    width: 22px;
+    height: 22px;
+  }
+  .sand-tools .key {
+    gap: 0;
+  }
+}
+@media (max-height: 680px) and (orientation: landscape) {
+  .game.sandbox {
+    padding-block: 6px 9px;
+    gap: 6px;
+  }
+  .game.sandbox header .key {
+    height: 36px;
+    min-height: 36px;
+  }
+  .game.sandbox h1 {
+    font-size: 32px;
+  }
+  .game .sand {
+    --side: clamp(150px, 21vw, 200px);
+    --pad: 12px;
+    --max-height: calc(100dvh - 217px);
+    width: min(
+      100%,
+      calc(max(293px, var(--max-height)) * var(--ratio) + var(--side) + 36px)
+    );
+    grid-template-areas: 'head size' 'tank tools' 'info tools' 'actions tools';
+    grid-template-columns: minmax(0, 1fr) var(--side);
+    grid-template-rows: auto minmax(0, 1fr) auto auto;
+    font-size: 21px;
+    row-gap: 6px;
+  }
+  .sizes {
+    gap: 2px;
+  }
+  .sizes button {
+    width: 33px;
+  }
+  .sand-tools {
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .sand-tools .key {
+    font-size: 19px;
+    gap: 1px;
+  }
+  .sand-tools .pixel {
+    width: 25px;
+    height: 25px;
+  }
+  .sand-head .key,
+  .scene-picker button,
+  .sand-actions button {
+    height: 39px;
+  }
+  .sand-actions .symbol {
+    display: none;
+  }
+}
+
+@media (min-width: 561px) and (max-height: 900px) and (orientation: portrait) {
+  .game .sand {
+    width: min(100%, max(300px, 100dvh - 438px));
+    font-size: 21px;
+  }
+  .sand-tools .key {
+    font-size: 21px;
+  }
+  .sand-tools .pixel {
+    width: 24px;
+    height: 24px;
+  }
+}
+@media (max-height: 650px) and (orientation: portrait) {
+  .game.sandbox {
+    gap: 4px;
+    padding-block: 5px 7px;
+  }
+  .game .sand {
+    width: min(100%, max(300px, 100dvh - 318px));
+    row-gap: 4px;
+    --pad: 10px;
+  }
+  .sizes button {
+    width: 28px;
+  }
+  .tank {
+    max-height: max(148px, 100dvh - 342px);
+  }
+  .sand-actions button.key {
+    height: 36px;
+  }
+  .sand-head .key,
+  .scene-picker button {
+    height: 35px;
+  }
+  .sand-tools .key {
+    padding: 5px 0 10px;
+  }
+  .sand-tools .pixel {
+    width: 18px;
+    height: 18px;
+  }
+}
+@media (max-height: 505px) and (orientation: landscape) {
+  .game .sand {
+    --side: clamp(268px, 40vw, 372px);
+    width: min(
+      100%,
+      calc((100dvh - 126px) * var(--ratio) + var(--side) + 36px)
+    );
+    grid-template-areas: 'tank head' 'tank tools' 'tank actions' 'info size';
+    grid-template-rows: auto 1fr auto auto;
+    font-size: 19px;
+    row-gap: 5px;
+  }
+  .sand-tools {
+    grid-template-columns: repeat(5, 1fr);
+    grid-template-rows: repeat(2, 1fr);
+    gap: 4px;
+  }
+  .sand-tools .key {
+    font-size: 18px;
+    padding: 5px 0 10px;
+  }
+  .sand-tools .pixel {
+    width: clamp(18px, 6dvh, 28px);
+    height: clamp(18px, 6dvh, 28px);
+  }
+  .sand-actions {
+    grid-template-columns: repeat(5, 1fr);
+    gap: 4px;
+  }
+  .sand-actions .key {
+    padding-inline: 0;
+  }
+  .sand-head {
+    gap: 4px;
+  }
+  .sand-head .key,
+  .scene-picker button,
+  .sand-actions button {
+    height: 36px;
+  }
+  .scene-picker button {
+    min-width: 28px;
+  }
+  .scene-picker button:nth-child(2) {
+    min-width: 4.6em;
+  }
+  .scene-picker .symbol {
+    display: none;
+  }
+  .sizes {
+    gap: 8px;
+  }
+  .sizes button {
+    width: 29px;
+  }
+  .sand-info {
+    align-items: center;
+    font-size: 18px;
+  }
+  .tank {
+    align-self: center;
+  }
+}
+
+@media (max-width: 360px), (max-height: 710px) {
+  .sand-tools .key {
+    font-size: 17px;
+  }
+}
+@media (orientation: portrait) and (min-width: 561px) and (max-height: 760px) {
+  .scene-picker .symbol {
+    display: none;
+  }
+  .scene-picker button {
+    min-width: 30px;
+  }
+  .sand-info,
+  .sand-head,
+  .sand-actions {
+    font-size: 18px;
+  }
+  .sand-actions .symbol {
+    display: none;
+  }
+  .game .sand {
+    width: min(100%, max(300px, 100dvh - 393px));
+  }
+}
